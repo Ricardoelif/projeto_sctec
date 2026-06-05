@@ -16,9 +16,8 @@ COLUNAS_DIMENSOES = [
     "product_width_cm",
 ]
 
-# Formato do dataset
+# Formato do dataset x Formato convertido
 FORMATO_DATA_ENTRADA = "%Y-%m-%d %H:%M:%S"
-# Formato padrão brasileiro
 FORMATO_DATA_SAIDA = "%d/%m/%Y"
 
 def ler_csv(caminho):
@@ -104,7 +103,7 @@ def tratar_produtos(registros):
     return registros, estatisticas
 
 def converter_data_br(valor):
-    """Converte em data brasileira.
+    """Converte a data com datetime.
 
     Devolve "" se o campo está vazio e "[DATA_INVALIDA]" se não der pra ler.
     """
