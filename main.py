@@ -22,6 +22,12 @@ def main():
     print(f"\nCategorias preenchidas: {estatisticas_produtos['categorias_preenchidas']}")
     print(f"Dimensoes imputadas:    {estatisticas_produtos['dimensoes_imputadas']}")
 
+    # Transform — pedidos 
+    pedidos, estatisticas_pedidos = funcoes.analisar_pedidos(pedidos)
+    print(f"\nPedidos cancelados:   {estatisticas_pedidos['total_cancelados']}")
+    print(f"Sem data de entrega:  {estatisticas_pedidos['sem_data_entrega']}")
+    print(f"  1. Vazios e cancelados:     {estatisticas_pedidos['sem_entrega_e_cancelado']}")
+    print(f"  2. Vazios com outro status: {estatisticas_pedidos['sem_entrega_outro_status']}")
 
 if __name__ == "__main__":
     main()
