@@ -3,6 +3,7 @@
 import csv
 import re
 import os
+from datetime import datetime
 
 # Categorias ausentes
 CATEGORIA_PADRAO = "Sem Categoria"
@@ -14,6 +15,11 @@ COLUNAS_DIMENSOES = [
     "product_height_cm",
     "product_width_cm",
 ]
+
+# Formato do dataset
+FORMATO_DATA_ENTRADA = "%Y-%m-%d %H:%M:%S"
+# Formato padrão brasileiro
+FORMATO_DATA_SAIDA = "%d/%m/%Y"
 
 def ler_csv(caminho):
     """Lê um CSV e devolve (lista de registros, lista de colunas).
@@ -96,3 +102,16 @@ def tratar_produtos(registros):
                 registro[coluna] = float(valor)
 
     return registros, estatisticas
+
+def converter_data_br(valor):
+    """Converte em data brasileira.
+
+    Devolve "" se o campo está vazio e "[DATA_INVALIDA]" se não der pra ler.
+    """
+    if valor is None or valor.strip() == "":
+        return ""
+    try:
+        data = datetime.strptime(valor.strip(), FORMATO_DATA_ENTRADA)
+        return data.strftime(FORMATO_DATA_SAIDA)
+    except ValueError:
+        return "[DATA_INVALIDA]"
