@@ -1,16 +1,6 @@
 # Dados — (Os dados devem ser baixados conforme instruções do README e colocar na pasta 'data')
 *.csv
-data/*.csv
-output/
 
 # Python
+.venv
 __pycache__/
-*.py[cod]
-.venv/
-venv/
-
-# Sistema / editores
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
