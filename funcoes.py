@@ -128,9 +128,9 @@ def analisar_pedidos(registros):
         "total_cancelados": 0,
         # datas de entrega vazias
         "sem_data_entrega": 0,
-        "sem_entrega_e_cancelado": 0,    # vazio E cancelado (apoia)
-        "sem_entrega_outro_status": 0,   # vazio, mas NÃO cancelado (refuta)
-        "cancelado_com_entrega": 0,      # cancelado COM data (contraprova)
+        "sem_entrega_e_cancelado": 0,    # vazio e cancelado 
+        "sem_entrega_outro_status": 0,   # vazio, mas não cancelado 
+        "cancelado_com_entrega": 0,      # cancelado com data 
         "status_sem_entrega": {},        # contagem por status, entre os vazios
         # conversão de datas 
         "datas_convertidas": 0,
@@ -170,3 +170,74 @@ def analisar_pedidos(registros):
             estatisticas["datas_convertidas"] += 1
 
     return registros, estatisticas
+
+def salvar_csv(caminho, registros, colunas):
+    """Grava os registros já tratados em um novo CSV (etapa Load).
+
+    Cria a pasta de destino se ela ainda não existir.
+    """
+    pasta = os.path.dirname(caminho)
+    if pasta and not os.path.exists(pasta):
+        os.makedirs(pasta)
+
+    with open(caminho, mode="w", encoding="utf-8", newline="") as arquivo:
+        escritor = csv.DictWriter(arquivo, fieldnames=colunas)
+        escritor.writeheader()
+        escritor.writerows(registros)
+
+def exibir_relatorio(estatisticas_produtos, estatisticas_pedidos):
+    """Imprime o relatório estatístico final."""
+    prod = estatisticas_produtos   
+    ped = estatisticas_pedidos
+    nulos_corrigidos = prod["categorias_preenchidas"] + prod["dimensoes_imputadas"]
+
+    linha = "=" * 64
+    print("\n" + linha)
+    print(" RELATÓRIO DE SANITIZAÇÃO — PIPELINE OLIST")
+    print(linha)
+
+    print("\n[ PRODUTOS ]")
+    print(f"  Linhas processadas .............. {prod['total_linhas']:>8}")
+    print(f"  Categorias preenchidas .......... {prod['categorias_preenchidas']:>8}  -> '{CATEGORIA_PADRAO}'")
+    print(f"  Dimensões imputadas ............. {prod['dimensoes_imputadas']:>8}  (pela média)")
+    print("  Médias usadas na imputação:")
+    for coluna, media in prod["medias_utilizadas"].items():
+        print(f"      - {coluna:<22} = {media}")
+
+    print("\n[ PEDIDOS ]")
+    print(f"  Linhas processadas .............. {ped['total_linhas']:>8}")
+    print(f"  Pedidos cancelados (total) ...... {ped['total_cancelados']:>8}")
+    print(f"  Datas convertidas (dd/mm/aaaa) .. {ped['datas_convertidas']:>8}")
+    print(f"  Datas vazias .................... {ped['datas_vazias']:>8}")
+    if ped["datas_invalidas"]:
+        print(f"  Datas inválidas ................. {ped['datas_invalidas']:>8}")
+
+    print("\n[ TESTE DA HIPÓTESE ]")
+    print("  Pergunta: entrega vazia => SEMPRE cancelado?")
+    print(f"  Sem data de entrega ............. {ped['sem_data_entrega']:>8}")
+    print(f"    - vazios E cancelados ......... {ped['sem_entrega_e_cancelado']:>8}")
+    print(f"    - vazios com OUTRO status ..... {ped['sem_entrega_outro_status']:>8}")
+    print(f"  Cancelados COM data ............. {ped['cancelado_com_entrega']:>8}  (contraprova)")
+    print("  Distribuição por status (sem entrega):")
+    for status, qtd in sorted(ped["status_sem_entrega"].items(),
+                              key=lambda item: item[1], reverse=True):
+        rotulo = status if status else "(vazio)"
+        print(f"      - {rotulo:<14} {qtd:>6}")
+
+    # Conclusão automática, calculada a partir dos números
+    if ped["sem_data_entrega"] > 0:
+        proporcao = ped["sem_entrega_e_cancelado"] / ped["sem_data_entrega"] * 100
+    else:
+        proporcao = 0.0
+    print("\n CONCLUSÃO:")
+    if proporcao >= 95:
+        print(f"  Mediante análise dos dados, verificamos que {proporcao:.1f}% dos sem-entrega estão cancelados.")
+    else:
+        print(f"\n Mediante análise dos dados, verificamos que apenas {proporcao:.1f}% dos pedidos 'sem data de")
+        print(" entrega' estão cancelados. A maioria encontra-se em trânsito (shipped,")
+        print(" unavailable, invoiced, processing), e não cancelada.")
+
+    print("\n" + linha)
+    print(f"  TOTAL DE NULOS CORRIGIDOS: {nulos_corrigidos}")
+    print(f"      ({prod['categorias_preenchidas']} categorias + {prod['dimensoes_imputadas']} células de dimensão)")
+    print(linha + "\n")

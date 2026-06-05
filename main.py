@@ -3,31 +3,35 @@
 import os
 import funcoes
 
-# Caminhos relativos a este arquivo (funciona em qualquer pasta e sistema).
 PASTA_BASE = os.path.dirname(os.path.abspath(__file__))
 PASTA_DADOS = os.path.join(PASTA_BASE, "data")
+PASTA_SAIDA = os.path.join(PASTA_BASE, "output")
+
 ARQ_PRODUTOS = os.path.join(PASTA_DADOS, "olist_products_dataset.csv")
 ARQ_PEDIDOS = os.path.join(PASTA_DADOS, "olist_orders_dataset.csv")
+SAIDA_PRODUTOS = os.path.join(PASTA_SAIDA, "olist_products_sanitizado.csv")
+SAIDA_PEDIDOS = os.path.join(PASTA_SAIDA, "olist_orders_sanitizado.csv")
 
 
 def main():
-    # Extract
-    produtos, _ = funcoes.ler_csv(ARQ_PRODUTOS)
-    pedidos, _ = funcoes.ler_csv(ARQ_PEDIDOS)
-    print(f"Produtos lidos: {len(produtos)} linhas")
-    print(f"Pedidos lidos:  {len(pedidos)} linhas")
+    # Extract 
+    produtos, colunas_produtos = funcoes.ler_csv(ARQ_PRODUTOS)
+    pedidos, colunas_pedidos = funcoes.ler_csv(ARQ_PEDIDOS)
 
-    # Transform — produtos
+    # Transform
     produtos, estatisticas_produtos = funcoes.tratar_produtos(produtos)
-    print(f"\nCategorias preenchidas: {estatisticas_produtos['categorias_preenchidas']}")
-    print(f"Dimensoes imputadas:    {estatisticas_produtos['dimensoes_imputadas']}")
-
-    # Transform — pedidos 
     pedidos, estatisticas_pedidos = funcoes.analisar_pedidos(pedidos)
-    print(f"\nPedidos cancelados:   {estatisticas_pedidos['total_cancelados']}")
-    print(f"Sem data de entrega:  {estatisticas_pedidos['sem_data_entrega']}")
-    print(f"  1. Vazios e cancelados:     {estatisticas_pedidos['sem_entrega_e_cancelado']}")
-    print(f"  2. Vazios com outro status: {estatisticas_pedidos['sem_entrega_outro_status']}")
+
+    if "order_approved_at_br" not in colunas_pedidos:
+        colunas_pedidos = colunas_pedidos + ["order_approved_at_br"]
+
+    # Load 
+    funcoes.salvar_csv(SAIDA_PRODUTOS, produtos, colunas_produtos)
+    funcoes.salvar_csv(SAIDA_PEDIDOS, pedidos, colunas_pedidos)
+
+    # Relatório final
+    funcoes.exibir_relatorio(estatisticas_produtos, estatisticas_pedidos)
+
 
 if __name__ == "__main__":
     main()
