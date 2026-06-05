@@ -3,6 +3,16 @@
 import csv
 import os
 
+# Categorias ausentes
+CATEGORIA_PADRAO = "Sem Categoria"
+
+# Colunas de dimensão física cujos vazios serão preenchidos pela média.
+COLUNAS_DIMENSOES = [
+    "product_weight_g",
+    "product_length_cm",
+    "product_height_cm",
+    "product_width_cm",
+]
 
 def ler_csv(caminho):
     """Lê um CSV e devolve (lista de registros, lista de colunas).
@@ -21,3 +31,54 @@ def ler_csv(caminho):
         colunas = leitor.fieldnames
 
     return registros, colunas
+
+def calcular_medias_dimensoes(registros, colunas=COLUNAS_DIMENSOES):
+    """Calcula a média (arredondada) de cada coluna de dimensão.
+
+    A média ignora os campos vazios: só entra no cálculo quem tem valor.
+    """
+    medias = {}
+    for coluna in colunas:
+        soma = 0.0
+        quantidade = 0
+        for registro in registros:
+            bruto = (registro.get(coluna) or "").strip()
+            if bruto != "":
+                soma += float(bruto)
+                quantidade += 1
+        medias[coluna] = round(soma / quantidade) if quantidade > 0 else 0
+    return medias
+
+def tratar_produtos(registros):
+    """Trata a tabela de produtos: nulos de categoria e de dimensões.
+
+    - categoria vazia -> rótulo "Sem Categoria"
+    - dimensão vazia  -> média daquela coluna
+    """
+    medias = calcular_medias_dimensoes(registros)
+    estatisticas = {
+        "total_linhas": len(registros),
+        "categorias_preenchidas": 0,
+        "dimensoes_imputadas": 0,
+        "medias_utilizadas": medias,
+    }
+
+    for registro in registros:
+        # categoria
+        categoria = (registro.get("product_category_name") or "").strip()
+        if categoria == "":
+            registro["product_category_name"] = CATEGORIA_PADRAO
+            estatisticas["categorias_preenchidas"] += 1
+        else:
+            registro["product_category_name"] = categoria.lower()
+
+        # dimensões físicas
+        for coluna in COLUNAS_DIMENSOES:
+            valor = (registro.get(coluna) or "").strip()
+            if valor == "":
+                registro[coluna] = medias[coluna]
+                estatisticas["dimensoes_imputadas"] += 1
+            else:
+                registro[coluna] = float(valor)
+
+    return registros, estatisticas

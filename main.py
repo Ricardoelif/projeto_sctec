@@ -11,10 +11,16 @@ ARQ_PEDIDOS = os.path.join(PASTA_DADOS, "olist_orders_dataset.csv")
 
 
 def main():
+    # Extract
     produtos, _ = funcoes.ler_csv(ARQ_PRODUTOS)
     pedidos, _ = funcoes.ler_csv(ARQ_PEDIDOS)
     print(f"Produtos lidos: {len(produtos)} linhas")
     print(f"Pedidos lidos:  {len(pedidos)} linhas")
+
+    # Transform — produtos
+    produtos, estatisticas_produtos = funcoes.tratar_produtos(produtos)
+    print(f"\nCategorias preenchidas: {estatisticas_produtos['categorias_preenchidas']}")
+    print(f"Dimensoes imputadas:    {estatisticas_produtos['dimensoes_imputadas']}")
 
 
 if __name__ == "__main__":
